@@ -6,10 +6,16 @@ import AppKit
 extension AppDelegate {
     /// Reveals the window's workspace sidebar when hidden and focuses its list.
     @discardableResult
-    func focusSidebarForKeyboard(preferredWindow: NSWindow?) -> Bool {
+    func focusSidebarForKeyboard(preferredWindow: NSWindow?, hideIfFocused: Bool = false) -> Bool {
         guard let context = preferredRegisteredMainWindowContext(preferredWindow: preferredWindow),
               let window = resolvedWindow(for: context) else {
             return false
+        }
+        if hideIfFocused, context.sidebarState.isVisible,
+           window.firstResponder is SidebarWorkspaceTableViewImpl {
+            context.sidebarState.toggle()
+            focusSelectedWorkspacePanel(manager: context.tabManager, window: window)
+            return true
         }
         if !context.sidebarState.isVisible {
             context.sidebarState.toggle()

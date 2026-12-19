@@ -6526,6 +6526,7 @@ final class Workspace: Identifiable, ObservableObject, FilePreviewTabMetadataHos
 
     @discardableResult
     func resumeVisibleAgentHibernationPanels(panelIds: Set<UUID>) -> Bool {
+        guard !AgentManualWake.enabled else { return false }
         var didResume = false
         for panelId in panelIds {
             guard let terminalPanel = panels[panelId] as? TerminalPanel,
@@ -14258,7 +14259,7 @@ extension Workspace: BonsplitDelegate {
         }
         // Selecting a hibernated tab means the user is visiting it again. Resume by
         // default so sidebar/tab selection behaves the same as pressing Resume.
-        let shouldResumeHibernatedAgent = resumeHibernatedAgent ?? true
+        let shouldResumeHibernatedAgent = !AgentManualWake.enabled && (resumeHibernatedAgent ?? true)
         let activationIntent = focusIntent ?? activationPanel.preferredFocusIntentForActivation()
         activationPanel.prepareFocusIntentForActivation(activationIntent)
         let panelId = effectiveFocusedPanelId

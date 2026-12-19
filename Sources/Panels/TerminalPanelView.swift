@@ -67,7 +67,10 @@ struct TerminalPanelView: View {
 
     @ViewBuilder
     private func hibernationBody(_ hibernationState: AgentHibernationPanelState) -> some View {
-        if isVisibleInUI {
+        if AgentManualWake.enabled {
+            AgentDoubleEnterPlaceholder(active: isFocused && isVisibleInUI, wake: onResumeAgentHibernation)
+                .id(panel.id)
+        } else if isVisibleInUI {
             Color(nsColor: appearance.contentBackgroundColor)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .id("hibernated-resuming-\(panel.id.uuidString)")
@@ -255,6 +258,47 @@ struct TerminalPanelView: View {
             context = marker
         } else {
             context += "\n\(marker)"
+        }
+    }
+}
+
+enum AgentManualWake {
+    static var enabled: Bool { UserDefaults.standard.bool(forKey: "agentDoubleEnterWake") }
+}
+
+private struct AgentDoubleEnterPlaceholder: View {
+    let active: Bool
+    let wake: () -> Void
+    @FocusState private var focused: Bool
+    @State private var armed = false
+    @Environment(\.controlActiveState) private var windowState
+
+    var body: some View {
+        VStack(spacing: 8) {
+            Image(systemName: "moon.zzz")
+            Text(armed ? String(localized: "Press Enter again to resume.") : String(localized: "Agent asleep. Press Enter twice to resume."))
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .contentShape(Rectangle())
+        .focusable()
+        .focused($focused)
+        .onAppear { if active { focused = true } }
+        .onChange(of: active) { _, selected in
+            armed = false
+            focused = selected
+        }
+        .onChange(of: focused) { _, value in if !value { armed = false } }
+        .onChange(of: windowState) { _, _ in armed = false }
+        .onKeyPress(keys: [.return], phases: [.down, .repeat]) { press in
+            guard active, focused, press.modifiers.intersection([.command, .option, .control, .shift]).isEmpty else { return .ignored }
+            guard press.phase == .down else { return .handled }
+            if armed {
+                armed = false
+                wake()
+            } else {
+                armed = true
+            }
+            return .handled
         }
     }
 }

@@ -15777,7 +15777,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         }
 
         if matchConfiguredShortcut(event: event, action: .focusSidebar) {
-            _ = focusSidebarForKeyboard(preferredWindow: mainWindowForShortcutEvent(event))
+            if !event.isARepeat {
+                _ = focusSidebarForKeyboard(preferredWindow: mainWindowForShortcutEvent(event), hideIfFocused: true)
+            }
             return true
         }
 
