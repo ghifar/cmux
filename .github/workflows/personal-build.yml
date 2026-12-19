@@ -1,0 +1,87 @@
+name: Personal build
+# Unsigned arm64 Release app for this fork. Renamed and ad hoc signed after download.
+on:
+  push:
+    branches: [feat/personal-build]
+permissions:
+  contents: read
+concurrency:
+  group: personal-build
+  cancel-in-progress: true
+jobs:
+  helper:
+    if: github.repository_owner != 'manaflow-ai'
+    # Same split as ci-macos.yml: the Zig helper needs an SDK 15 Xcode.
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          submodules: recursive
+      - name: Select Xcode
+        env:
+          CMUX_CI_REQUIRED_MACOS_SDK_MAJOR: "15"
+          CMUX_CI_XCODE_ALLOW_BELOW_FLOOR: "1"
+        run: ./scripts/select-ci-xcode.sh
+      - run: ./scripts/install-zig-ci.sh
+      - name: Build Ghostty helper
+        run: |
+          mkdir -p ghostty-cli-helper
+          ./scripts/build-ghostty-cli-helper.sh --target aarch64-macos --output ghostty-cli-helper/ghostty
+          ./scripts/ci/verify-binary-archs.sh arm64 ghostty-cli-helper/ghostty
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: ghostty-helper
+          path: ghostty-cli-helper/ghostty
+          if-no-files-found: error
+          retention-days: 7
+  app:
+    if: github.repository_owner != 'manaflow-ai'
+    runs-on: macos-26
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          submodules: recursive
+      - run: ./scripts/select-ci-xcode.sh
+      - name: Check Metal compiler
+        run: xcrun metal --version || { xcodebuild -downloadComponent MetalToolchain && xcrun metal --version; }
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version: '1.26.x'
+          cache: false
+      - name: Install Rust
+        run: ./scripts/install-rust-ci.sh
+      - name: Fetch pinned sources
+        env:
+          CMUX_CUA_GIT_TOKEN: ${{ github.token }}
+        run: |
+          ./scripts/build-cmux-cua.sh --source-only & cua=$!
+          ./scripts/download-prebuilt-ghosttykit.sh & kit=$!
+          wait "$cua"
+          wait "$kit"
+      - name: Build app
+        run: |
+          status=0
+          CMUX_SKIP_ZIG_BUILD=1 xcodebuild -project cmux.xcodeproj -scheme cmux -configuration Release \
+            -derivedDataPath build-personal -destination 'generic/platform=macOS' \
+            -clonedSourcePackagesDirPath .spm-cache ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
+            COMPILER_INDEX_STORE_ENABLE=NO CODE_SIGNING_ALLOWED=NO build > "$RUNNER_TEMP/build.log" 2>&1 || status=$?
+          grep -E '(error|fatal):|^\*\* |The following build commands failed' "$RUNNER_TEMP/build.log" | sort -u | head -100 || true
+          tail -30 "$RUNNER_TEMP/build.log"
+          exit "$status"
+      - name: Package app
+        run: tar -C build-personal/Build/Products/Release -czf cmux-app.tgz cmux.app
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: cmux-app
+          path: cmux-app.tgz
+          if-no-files-found: error
+          retention-days: 7
+      - if: failure()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: build-log
+          path: ${{ runner.temp }}/build.log
+          if-no-files-found: ignore
+          retention-days: 7
