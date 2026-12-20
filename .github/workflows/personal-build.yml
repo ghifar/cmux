@@ -60,16 +60,35 @@ jobs:
           ./scripts/download-prebuilt-ghosttykit.sh & kit=$!
           wait "$cua"
           wait "$kit"
+      - id: xcode
+        run: echo "id=$(xcodebuild -version | shasum -a 256 | cut -c1-16)" >> "$GITHUB_OUTPUT"
+      - name: Restore build cache
+        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+        with:
+          path: |
+            .spm-cache
+            build-personal/CompilationCache.noindex
+          key: personal-${{ steps.xcode.outputs.id }}-${{ github.sha }}
+          restore-keys: personal-${{ steps.xcode.outputs.id }}-
       - name: Build app
         run: |
           status=0
           CMUX_SKIP_ZIG_BUILD=1 xcodebuild -project cmux.xcodeproj -scheme cmux -configuration Release \
             -derivedDataPath build-personal -destination 'generic/platform=macOS' \
             -clonedSourcePackagesDirPath .spm-cache ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
+            COMPILATION_CACHE_ENABLE_CACHING=YES COMPILATION_CACHE_LIMIT_SIZE=3221225472 \
             COMPILER_INDEX_STORE_ENABLE=NO CODE_SIGNING_ALLOWED=NO build > "$RUNNER_TEMP/build.log" 2>&1 || status=$?
           grep -E '(error|fatal):|^\*\* |The following build commands failed' "$RUNNER_TEMP/build.log" | sort -u | head -100 || true
           tail -30 "$RUNNER_TEMP/build.log"
           exit "$status"
+      - name: Save build cache
+        continue-on-error: true
+        uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+        with:
+          path: |
+            .spm-cache
+            build-personal/CompilationCache.noindex
+          key: personal-${{ steps.xcode.outputs.id }}-${{ github.sha }}
       - name: Package app
         run: tar -C build-personal/Build/Products/Release -czf cmux-app.tgz cmux.app
       # Retry: an upload timeout must not throw away an hour of compiling.
