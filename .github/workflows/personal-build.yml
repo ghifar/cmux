@@ -72,11 +72,37 @@ jobs:
           exit "$status"
       - name: Package app
         run: tar -C build-personal/Build/Products/Release -czf cmux-app.tgz cmux.app
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+      # Retry: an upload timeout must not throw away an hour of compiling.
+      - id: up1
+        continue-on-error: true
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: cmux-app
           path: cmux-app.tgz
           if-no-files-found: error
+          overwrite: true
+          retention-days: 7
+      - if: steps.up1.outcome == 'failure'
+        run: sleep 120
+      - id: up2
+        if: steps.up1.outcome == 'failure'
+        continue-on-error: true
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: cmux-app
+          path: cmux-app.tgz
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7
+      - if: steps.up2.outcome == 'failure'
+        run: sleep 600
+      - if: steps.up2.outcome == 'failure'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: cmux-app
+          path: cmux-app.tgz
+          if-no-files-found: error
+          overwrite: true
           retention-days: 7
       - if: failure()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
