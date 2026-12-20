@@ -42,7 +42,9 @@ public struct SidebarRevealActions {
         }
         registry.bindEffect(Self.revealAndFocus) { [weak registry] invocation in
             if let refusal = run(invocation, false) { return .refused(refusal) }
-            _ = registry?.perform(Self.focusSidebar, invocation: invocation)
+            var focus = invocation
+            focus.keyContext = nil // not Focus Sidebar's own key press, which hides a focused sidebar
+            _ = registry?.perform(Self.focusSidebar, invocation: focus)
             return .done
         }
     }

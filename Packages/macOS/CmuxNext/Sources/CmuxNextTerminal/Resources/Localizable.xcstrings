@@ -1835,6 +1835,23 @@
         }
       }
     },
+    "terminal.link.asleep": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Asleep. Press Enter twice to resume."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スリープ中です。Enterキーを2回押すと再開します。"
+          }
+        }
+      }
+    },
     "terminal.link.exited": {
       "extractionState": "manual",
       "localizations": {

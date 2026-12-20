@@ -37,7 +37,7 @@ public nonisolated struct TerminalLaunchErrorMessage {
 
             This terminal is non-functional. Close it or restart this terminal.
             """
-        case .hostEnded, .sessionShutdown, .hostMissing, .restartExhausted:
+        case .hostEnded, .sessionShutdown, .hostMissing, .restartExhausted, .asleep:
             return nil
         }
     }

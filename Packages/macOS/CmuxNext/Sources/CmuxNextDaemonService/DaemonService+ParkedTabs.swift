@@ -12,7 +12,7 @@ extension DaemonService {
         let surfaces = workspace.screens.flatMap(\.panes).flatMap(\.tabs)
             .filter {
                 guard $0.kind == .pty, $0.dead, let relaunch = $0.relaunch,
-                      relaunch.startsOnShow(), !wakingParkedTabs.contains($0.surface) else { return false }
+                      relaunch.startsOnShow(), !relaunch.waitsForPerson(), !wakingParkedTabs.contains($0.surface) else { return false }
                 // A parked tab already being restored (or restored successfully) must not
                 // receive a duplicate request. Failed background restores are retried on show.
                 return relaunch.waitsForWorkspaceShow() || !restartsKeptTab($0)

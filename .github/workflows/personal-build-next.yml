@@ -1,0 +1,16 @@
+name: Personal build (cmux 2.0)
+# Ad hoc signed arm64 Release app for this fork, through the dev build workflow. Cloud sign-in is off (local backend).
+on:
+  push:
+    branches: [feat/personal-build-next]
+permissions:
+  contents: read
+jobs:
+  app:
+    if: github.repository_owner != 'manaflow-ai'
+    uses: ./.github/workflows/reload-build.yml
+    with:
+      tag: ghifar
+      ref: ${{ github.sha }}
+      backend_mode: local
+      release: true

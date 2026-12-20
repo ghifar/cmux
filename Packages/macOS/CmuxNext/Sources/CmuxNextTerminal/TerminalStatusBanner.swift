@@ -320,6 +320,8 @@ final class TerminalStatusBanner: NSView {
                 return strings.text("terminal.link.lost.restartFailed", defaultValue: "Terminal stopped: it could not restart")
             case .restartFailedNoFreeTerminal:
                 return strings.text("terminal.link.lost.restartFailed.noPty", defaultValue: "Terminal stopped: out of terminals. Close some, then restart.")
+            case .asleep:
+                return strings.text("terminal.link.asleep", defaultValue: "Asleep. Press Enter twice to resume.")
             case nil:
                 return strings.text("terminal.link.exited", defaultValue: "Process exited")
             }

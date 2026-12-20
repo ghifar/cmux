@@ -229,11 +229,19 @@ enum AppActions {
         ActionTargetTitles.setPaletteState("toggleSidebar", in: registry) { services.windows.active?.sidebar.model.isHidden == false }
         // The workspace list takes the keyboard; a hidden sidebar shows first.
         // Keyboard focus there survives the workspace switches its arrows make.
-        registry.bind("focusSidebar") {
+        // The shortcut again, while the list has the keyboard, hides it and returns to the pane. Only a key press
+        // (`keyContext`) does: the CLI, the palette and Reveal and Focus always focus.
+        registry.bind("focusSidebar", invoke: { invocation in
             guard let window = services.windows.active else { return }
+            if invocation.keyContext != nil, let event = NSApp.currentEvent, event.type == .keyDown, event.isARepeat { return }
+            if invocation.keyContext != nil, !window.sidebar.model.isHidden, window.focus.state.resolved == .sidebar {
+                window.sidebar.model.toggle(timing: services.frameTiming)
+                window.focus.send(.focusTarget(.content, source: .keyboard))
+                return
+            }
             if window.sidebar.model.isHidden { window.sidebar.model.toggle() }
             window.sidebar.container.sidebarView.focusList()
             window.focus.send(.focusTarget(.sidebar(keyboard: true), source: .intent)) // the CLI's run is not the person's intent
-        }
+        })
     }
 }

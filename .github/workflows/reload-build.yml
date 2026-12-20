@@ -161,7 +161,7 @@ jobs:
     # do not carry the iOS simulator capability (an iOS Simulator runtime).
     # Any other label is honored.
     runs-on: ${{ github.repository_owner != 'manaflow-ai' && 'macos-26' || (contains(fromJSON('["","auto","cmux-mac","cmux-macos-26"]'), inputs.runner) || startsWith(inputs.runner, 'depot-')) && (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'macos-26' || needs.resolve-ref.outputs.trusted_ref != 'true' && fromJSON(vars.RUNNER_POOLS).macos_26 || (inputs.platform == 'macos' || true) && 'cmux-mac' || fromJSON(vars.RUNNER_POOLS).macos_26) || inputs.runner }}
-    timeout-minutes: 60
+    timeout-minutes: 180
     env:
       # The ghostty CLI helper zig build is skipped; GhosttyKit comes prebuilt.
       CMUX_SKIP_ZIG_BUILD: "1"
@@ -213,7 +213,7 @@ jobs:
         run: |
           now="$(date +%s)"
           echo "epoch=$now" >> "$GITHUB_OUTPUT"
-          echo "JOB_END_EPOCH=$((now + 60 * 60 - 120))" >> "$GITHUB_ENV"
+          echo "JOB_END_EPOCH=$((now + 180 * 60 - 120))" >> "$GITHUB_ENV"
 
       - name: Select Xcode
         env:
@@ -404,7 +404,7 @@ jobs:
           env -u CMUX_TUI_CLIENT_LOCAL scripts/install-cmux-tui-client.sh "$client_bundle" --arch native \
             --manifest-url "https://files.cmux.com/cmux-tui/$client_commit/manifest.json" \
             --expected-commit "$client_commit" --require-capability wireguard-hub \
-            --attest-signer-workflow "$GITHUB_REPOSITORY/.github/workflows/cmux-tui-artifacts.yml"
+            --attest-signer-workflow "manaflow-ai/cmux/.github/workflows/cmux-tui-artifacts.yml"
           # bin/cmux is the cmux-tui binary; bin/cmux-tui and bin/acpmux link to it.
           client="$client_bundle/Contents/Resources/bin/cmux"
           probe="$($client remote-probe --json)"

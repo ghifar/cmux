@@ -52,4 +52,15 @@ import Testing
         // No recorded folder: the shell starts in the home folder, which a shell does not list.
         #expect(try relaunch(#"{"cwd": null}"#).startsInBackground(home: home))
     }
+
+    @Test func onlyAFreedTabWaitsForThePersonAndOnlyWhenTurnedOn() throws {
+        let name = "manual-wake-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        let freed = TabRelaunch(cwd: "/tmp/work", onShow: true)
+        #expect(!freed.waitsForPerson(defaults: defaults))
+        defaults.set(true, forKey: TabRelaunch.manualWakeKey)
+        #expect(freed.waitsForPerson(defaults: defaults))
+        #expect(!TabRelaunch(cwd: "/tmp/work").waitsForPerson(defaults: defaults))
+    }
 }

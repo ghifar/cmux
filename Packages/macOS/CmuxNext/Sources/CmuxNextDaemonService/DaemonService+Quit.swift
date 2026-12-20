@@ -77,7 +77,7 @@ extension DaemonService {
     /// that does not restart kept tabs, draws as dead. Observation-tracked (`keptTabRestarts`,
     /// the tab's own fields).
     public func restartsKeptTab(_ tab: TabModel) -> Bool {
-        guard let relaunch = tab.relaunch else { return false }
+        guard let relaunch = tab.relaunch, !relaunch.waitsForPerson() else { return false }
         // The daemon took the restart, then the new shell's launch failed: the tab is dead again.
         if tab.dead, tab.end?.reason == .restartFailed { return false }
         // A protected-folder tab starts when its workspace is shown (`wakeParkedTabs`).

@@ -39,6 +39,7 @@ public final class TerminalHostView: NSView {
     private var scrollbar: TerminalScrollbar?, scrollbarTracking: CancellableTracking.Held?
     private var shownStatus: TerminalConnectionStatus = .connected
     private var hostLoss: TerminalHostLoss?
+    private var wakePress = DoubleReturn()
     private var hostLossCause: TerminalHostLossCause?
     private var shellStall: TerminalShellStall?
     /// "Restart Shell Here" above the banner while the shell has ended.
@@ -252,6 +253,15 @@ public final class TerminalHostView: NSView {
     var restartButtonTitle: String? {
         guard let restartButton, !restartButton.isHidden else { return nil }
         return restartButton.shownTitle
+    }
+
+    /// Two Returns in a sleeping terminal restart it (its Restart button's action). Returns whether the key was taken.
+    func handleWakeKey(_ event: NSEvent) -> Bool {
+        guard hostLoss == .asleep, shownStatus == .exited, let restartAction else { return false }
+        let plain = event.modifierFlags.isDisjoint(with: [.command, .control, .option, .shift])
+        guard plain, event.keyCode == 36 || event.keyCode == 76 else { wakePress = DoubleReturn(); return false }
+        if wakePress.press(at: event.timestamp, isRepeat: event.isARepeat) { restartAction() }
+        return true
     }
 
     func showHostLoss(_ loss: TerminalHostLoss?, cause: TerminalHostLossCause?) {

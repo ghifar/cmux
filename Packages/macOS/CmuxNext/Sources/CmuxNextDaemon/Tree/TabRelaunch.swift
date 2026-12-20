@@ -26,7 +26,15 @@ public struct TabRelaunch: Sendable, Hashable, Codable {
     /// records are now restored at connect; a protected folder still waits for the workspace's
     /// first show so macOS does not issue a TCC prompt before the person sees the workspace.
     public func startsInBackground(home: String? = nil) -> Bool {
-        !waitsForProtectedFolder(home: home)
+        !waitsForPerson() && !waitsForProtectedFolder(home: home)
+    }
+
+    /// The default that keeps a freed (parked) tab asleep until the person presses Return twice in it. Off by default.
+    public static let manualWakeKey = "agentDoubleEnterWake"
+
+    /// Whether this freed tab waits for the person's two Returns, not for its workspace's show or the app's connect.
+    public func waitsForPerson(defaults: UserDefaults = .standard) -> Bool {
+        onShow && defaults.bool(forKey: Self.manualWakeKey)
     }
 
     /// The only records that still require an explicit workspace show are protected folders.

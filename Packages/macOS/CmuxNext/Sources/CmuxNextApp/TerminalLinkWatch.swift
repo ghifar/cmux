@@ -62,6 +62,7 @@ final class TerminalLinkWatch {
             _ = store.connectionState
             _ = store.tab(surface: surface)?.dead
             _ = store.tab(surface: surface)?.end
+            _ = store.tab(surface: surface)?.relaunch
             _ = store.tab(surface: surface)?.terminalState
             _ = model?.workingDirectory
         } onChange: { [weak self] in
@@ -112,7 +113,8 @@ final class TerminalLinkWatch {
     /// The banner names a lost host only while the tab is dead with a `host_lost` end.
     private func forwardHostLoss() {
         let tab = store?.tab(surface: surface)
-        let loss = (tab?.dead ?? false) ? Self.hostLoss(tab?.end) : nil
+        let asleep = tab?.relaunch?.waitsForPerson() == true
+        let loss = (tab?.dead ?? false) ? (asleep ? .asleep : Self.hostLoss(tab?.end)) : nil
         guard let session else { return }
         TerminalLaunchErrorMessage.applyHostLoss(loss, cause: loss == nil ? nil : tab?.end?.cause.map(Self.hostLossCause),
                                                  detail: loss == nil ? nil : tab?.end?.detail, to: session)

@@ -46,6 +46,8 @@ public nonisolated enum TerminalHostLoss: Sendable, Equatable {
     /// The owner's restart after a host loss found no free PTY: closing
     /// terminals frees one, then this terminal can restart.
     case restartFailedNoFreeTerminal
+    /// Not lost: cmux freed it, and it waits for the person's two Returns (`TabRelaunch.waitsForPerson`).
+    case asleep
 }
 
 extension TerminalConnectionStatus {
